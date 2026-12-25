@@ -467,46 +467,11 @@
 
     <!-- ==================== TAB 4: SETUP & CLASS LINKS ==================== -->
     <section id="panelSetup" class="hidden space-y-4">
-      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
-        <div>
-          <h2 class="text-sm sm:text-base font-semibold">1. Kết nối kho Google Sheets tự động (cài 1 lần duy nhất)</h2>
-          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
-            Dán đường link Web App của Google Apps Script để mọi điện thoại tự đẩy dữ liệu &amp; lưu lịch sử tuần miễn phí.
-          </p>
-        </div>
-
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="setupApiUrl" type="url" placeholder="https://script.google.com/macros/s/..../exec"
-            class="flex-1 px-3 py-2 rounded-xl text-xs sm:text-sm bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
-          <button onclick="saveApiUrl()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer shrink-0">
-            Lưu kết nối
-          </button>
-        </div>
-
-        <div id="setupApiStatus" class="text-xs text-[var(--muted-foreground)]"></div>
-
-        <details class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3 text-xs space-y-2">
-          <summary class="font-semibold text-[var(--foreground)] cursor-pointer">Xem hướng dẫn 3 phút tạo/cập nhật Google Sheets</summary>
-          <ol class="list-decimal list-inside space-y-1.5 text-[var(--muted-foreground)] pt-2">
-            <li>Mở <strong class="text-[var(--foreground)]">Google Drive</strong> → Tạo 1 file <strong class="text-[var(--foreground)]">Google Trang tính (Sheets)</strong> mới (hoặc mở file đã tạo).</li>
-            <li>Chọn <strong class="text-[var(--foreground)]">Tiện ích mở rộng → Apps Script</strong>.</li>
-            <li>Xóa mã cũ, dán toàn bộ nội dung <code class="font-mono px-1 rounded bg-[var(--card)] border border-[var(--border)]">Code.gs</code> rồi bấm <strong class="text-[var(--foreground)]">Lưu</strong>.</li>
-            <li>Bấm <strong class="text-[var(--foreground)]">Triển khai → Tùy chọn triển khai mới → Ứng dụng web</strong> (<em>Thực thi: Tôi</em> · <em>Truy cập: Bất kỳ ai</em>).</li>
-            <li>Dán link <code class="font-mono">/exec</code> vào ô phía trên và bấm <strong class="text-[var(--foreground)]">Lưu kết nối</strong>.</li>
-          </ol>
-          <div class="pt-2">
-            <button type="button" onclick="copyAppsScriptCode(this)" class="px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-medium hover:border-[var(--primary)] cursor-pointer">
-              Copy nhanh mã Code.gs (bản mới có Lịch sử tuần)
-            </button>
-          </div>
-        </details>
-      </div>
-
       <!-- Class Links grouped by Block -->
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm sm:text-base font-semibold">2. Link gửi riêng cho từng lớp (xếp theo khối)</h2>
+            <h2 class="text-sm sm:text-base font-semibold">Link gửi riêng cho từng lớp (xếp theo khối)</h2>
             <p class="text-xs text-[var(--muted-foreground)]">
               25 lớp · 846 học viên. Gửi đúng link lớp qua Zalo cho giáo lý viên — mở ra đã chọn sẵn đúng lớp và khối.
             </p>
@@ -618,7 +583,8 @@
     }
 
     // ---------- Global State ----------
-    let apiUrl = localStorage.getItem(LS_API) || '';
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwT6XWdvNy7296KPKeNIz0wB-NwCrvG0DWUryu1k7mKdKWilwbeFSYdaIRQd3GYYemK2A/exec';
+    let apiUrl = localStorage.getItem(LS_API) || DEFAULT_API_URL;
     let sessions = [];
     let lastAnalysis = null;
     let weeklyHistory = []; // [{ sessionDate, code, name, block, students, score, avgDelta, consistency, status }]
@@ -714,28 +680,13 @@
       document.getElementById('connBadge').textContent = apiUrl
         ? 'Đã nối Google Sheets tự động'
         : 'Chế độ thử nghiệm / Offline';
-      const st = document.getElementById('setupApiStatus');
-      if (st) {
-        st.textContent = apiUrl
-          ? `Đang kết nối: ${apiUrl}`
-          : 'Chưa gắn link Google Apps Script — các máy vẫn ghi & xuất CSV bình thường.';
-      }
-    }
-
-    function saveApiUrl() {
-      const v = document.getElementById('setupApiUrl').value.trim();
-      apiUrl = v;
-      if (v) localStorage.setItem(LS_API, v);
-      else localStorage.removeItem(LS_API);
-      updateConnBadge();
-      renderClassLinks();
     }
 
     function buildClassLink(code) {
       const base = location.href.split('?')[0].split('#')[0];
       const q = new URLSearchParams();
       q.set('lop', code);
-      if (apiUrl) q.set('api', apiUrl);
+      if (apiUrl && apiUrl !== DEFAULT_API_URL) q.set('api', apiUrl);
       return `${base}?${q.toString()}`;
     }
 
@@ -769,7 +720,7 @@
       const base = location.href.split('?')[0].split('#')[0];
       const q = new URLSearchParams();
       q.set('mode', 'rank');
-      if (apiUrl) q.set('api', apiUrl);
+      if (apiUrl && apiUrl !== DEFAULT_API_URL) q.set('api', apiUrl);
       copyText(`${base}?${q.toString()}`, btn);
     }
 
@@ -2309,7 +2260,6 @@
         apiUrl = params.get('api').trim();
         localStorage.setItem(LS_API, apiUrl);
       }
-      document.getElementById('setupApiUrl').value = apiUrl;
 
       const lop = params.get('lop') || localStorage.getItem(LS_CLASS) || 'Xt1A';
       populateClassSelect(lop);
