@@ -1,5 +1,8 @@
 /**
  * Google Apps Script — Backend MIỄN PHÍ cho Hệ thống Đo & Xếp Hạng Thưa Đáp Thánh Lễ
+ * Hỗ trợ:
+ * - Lưu dữ liệu từng giây của các lớp (sheet DuLieuThuaDap)
+ * - Lưu lịch sử điểm tổng hợp qua nhiều Chúa nhật (sheet LichSuTuan)
  * Cách cài đặt (chỉ làm 1 lần, ~3 phút):
  * 1. Tạo 1 Google Sheet mới trên Google Drive.
  * 2. Vào Tiện ích mở rộng (Extensions) > Apps Script.
@@ -12,6 +15,7 @@
  */
 
 const SHEET_NAME = 'DuLieuThuaDap';
+const HISTORY_SHEET_NAME = 'LichSuTuan';
 const CHUNK_SIZE = 40000; // Giới hạn 1 ô Google Sheets là 50.000 ký tự -> cắt nhỏ an toàn
 
 function getOrCreateSheet() {
@@ -34,7 +38,31 @@ function getOrCreateSheet() {
       'data_1',
       'data_2',
       'data_3',
-      'data_4'
+      'data_4',
+      'block_name',
+      'student_count'
+    ]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function getOrCreateHistorySheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(HISTORY_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(HISTORY_SHEET_NAME);
+    sheet.appendRow([
+      'saved_at',
+      'session_date',
+      'class_code',
+      'class_name',
+      'block_name',
+      'student_count',
+      'score',
+      'avg_delta_db',
+      'consistency_pct',
+      'status'
     ]);
     sheet.setFrozenRows(1);
   }
@@ -49,11 +77,12 @@ function jsonOut(obj) {
 
 /**
  * Nhận dữ liệu từ điện thoại các lớp gửi lên (POST dạng text/plain để tránh lỗi CORS preflight)
+ * - Mặc định: lưu dữ liệu ghi âm theo giây của 1 lớp
+ * - action === 'save_history': lưu bảng điểm tổng hợp của 1 Chúa nhật vào sheet LichSuTuan
  */
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
-    // Chờ tối đa 25 giây nếu nhiều lớp bấm gửi cùng lúc cuối lễ
     lock.waitLock(25000);
 
     const rawBody = e && e.postData && e.postData.contents ? e.postData.contents : '';
@@ -62,9 +91,51 @@ function doPost(e) {
     }
 
     const payload = JSON.parse(rawBody);
-    const sessionDate = String(payload.sessionDate || new Date().toISOString().slice(0, 10));
+
+    // Chế độ lưu lịch sử điểm tổng hợp nhiều Chúa nhật
+    if (payload.action === 'save_history') {
+      const sessionDate = String(payload.sessionDate || new Date().toISOString().slice(0, 10)).slice(0, 10);
+      const rows = Array.isArray(payload.rows) ? payload.rows : [];
+      if (!rows.length) {
+        return jsonOut({ ok: false, error: 'No ranking rows provided' });
+      }
+
+      const hSheet = getOrCreateHistorySheet();
+      // Xóa các dòng cũ cùng ngày sessionDate để cập nhật lại bản mới nhất
+      const lastH = hSheet.getLastRow();
+      if (lastH > 1) {
+        const existing = hSheet.getRange(2, 2, lastH - 1, 1).getValues();
+        for (let i = existing.length - 1; i >= 0; i--) {
+          if (String(existing[i][0] || '').slice(0, 10) === sessionDate) {
+            hSheet.deleteRow(i + 2);
+          }
+        }
+      }
+
+      const nowIso = new Date().toISOString();
+      const newRows = rows.map(r => [
+        nowIso,
+        sessionDate,
+        String(r.code || '').trim().toUpperCase(),
+        String(r.name || r.code || '').trim(),
+        String(r.block || '').trim(),
+        Number(r.students || 0),
+        Number(r.score || 0),
+        Number(r.avgDelta || 0),
+        Number(r.consistency || 0),
+        String(r.status || '')
+      ]);
+      hSheet.getRange(hSheet.getLastRow() + 1, 1, newRows.length, 10).setValues(newRows);
+
+      return jsonOut({ ok: true, saved: newRows.length, sessionDate: sessionDate });
+    }
+
+    // Chế độ mặc định: lưu bản ghi của 1 lớp
+    const sessionDate = String(payload.sessionDate || new Date().toISOString().slice(0, 10)).slice(0, 10);
     const classCode = String(payload.classCode || 'UNKNOWN').trim().toUpperCase();
     const className = String(payload.className || classCode).trim();
+    const blockName = String(payload.block || '').trim();
+    const studentCount = Number(payload.students || 0);
     const deviceId = String(payload.deviceId || '').trim();
     const startEpoch = Number(payload.startEpoch || 0);
     const durationSec = Number(payload.durationSec || 0);
@@ -94,7 +165,9 @@ function doPost(e) {
       chunks[0] || '',
       chunks[1] || '',
       chunks[2] || '',
-      chunks[3] || ''
+      chunks[3] || '',
+      blockName,
+      studentCount
     ]);
 
     return jsonOut({
@@ -114,19 +187,44 @@ function doPost(e) {
 /**
  * Trang Xếp hạng tự động lấy dữ liệu về:
  * - GET ?action=dates -> Trả danh sách ngày có dữ liệu
- * - GET ?date=YYYY-MM-DD -> Trả toàn bộ bản ghi các lớp trong ngày đó (lấy bản mới nhất nếu trùng mã lớp + thiết bị)
+ * - GET ?action=history -> Trả lịch sử điểm nhiều Chúa nhật
+ * - GET ?date=YYYY-MM-DD -> Trả toàn bộ bản ghi các lớp trong ngày đó
  */
 function doGet(e) {
   try {
+    const params = (e && e.parameter) || {};
+    const action = params.action || '';
+
+    if (action === 'history') {
+      const hSheet = getOrCreateHistorySheet();
+      const lastH = hSheet.getLastRow();
+      if (lastH <= 1) {
+        return jsonOut({ ok: true, history: [] });
+      }
+      const rows = hSheet.getRange(2, 1, lastH - 1, 10).getValues();
+      const history = rows.map(r => ({
+        savedAt: String(r[0] || ''),
+        sessionDate: String(r[1] || '').slice(0, 10),
+        code: String(r[2] || '').trim().toUpperCase(),
+        name: String(r[3] || ''),
+        block: String(r[4] || ''),
+        students: Number(r[5] || 0),
+        score: Number(r[6] || 0),
+        avgDelta: Number(r[7] || 0),
+        consistency: Number(r[8] || 0),
+        status: String(r[9] || '')
+      })).filter(r => r.sessionDate && r.code);
+      return jsonOut({ ok: true, history: history });
+    }
+
     const sheet = getOrCreateSheet();
     const lastRow = sheet.getLastRow();
     if (lastRow <= 1) {
       return jsonOut({ ok: true, dates: [], sessions: [] });
     }
 
-    const params = (e && e.parameter) || {};
-    const action = params.action || '';
-    const values = sheet.getRange(2, 1, lastRow - 1, 15).getValues();
+    const maxCols = Math.max(15, sheet.getLastColumn());
+    const values = sheet.getRange(2, 1, lastRow - 1, maxCols).getValues();
 
     const dateSet = {};
     values.forEach(r => {
@@ -157,7 +255,6 @@ function doGet(e) {
         samples = [];
       }
 
-      // Lưu bản mới nhất theo mã lớp (nếu gửi lại lần 2 thì lấy bản sau)
       latestByClass[classCode] = {
         receivedAt: String(r[0] || ''),
         sessionDate: d,
@@ -169,7 +266,9 @@ function doGet(e) {
         sampleCount: Number(r[7] || samples.length),
         avgMidDb: Number(r[9] || 0),
         baseMidDb: Number(r[10] || 0),
-        samples: samples
+        samples: samples,
+        block: String(r[15] || ''),
+        students: Number(r[16] || 0)
       };
     });
 
