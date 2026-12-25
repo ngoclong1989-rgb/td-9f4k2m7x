@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>Thưa Đáp Thánh Lễ — Tự Động Theo Mã Lớp</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --content: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #eff6ff;
+      --secondary-foreground: #1d4ed8;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #059669;
+      --chart-3: #d97706;
+      --chart-4: #dc2626;
+      --chart-5: #7c3aed;
+      --chart-6: #0891b2;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --content: #111827;
+        --card: #1e293b;
+        --border: #334155;
+        --card-border: #334155;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #1e3a5f;
+        --secondary-foreground: #bfdbfe;
+        --success: #10b981;
+        --warning: #f59e0b;
+        --error: #f87171;
+        --chart-1: #60a5fa;
+        --chart-2: #34d399;
+        --chart-3: #fbbf24;
+        --chart-4: #f87171;
+        --chart-5: #a78bfa;
+        --chart-6: #22d3ee;
+      }
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    input[type="range"] { accent-color: var(--primary); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-w-0">
+  <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4 space-y-4">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-base sm:text-xl font-bold tracking-tight">Thưa Đáp Thánh Lễ</h1>
+          <span id="connBadge" class="text-xs px-2 py-0.5 rounded-full font-medium border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+            Tự động · Không cần máy tính
+          </span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          Ghi bằng mã lớp → tự gửi theo giờ thực → tự khử nền loa &amp; xếp hạng ngay trên điện thoại.
+        </p>
+      </div>
+
+      <nav class="flex items-center gap-1 p-1 rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-x-auto whitespace-nowrap self-start sm:self-auto" role="tablist">
+        <button id="tabBtnRecord" onclick="switchTab('record')" role="tab" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer">
+          Ghi âm
+        </button>
+        <button id="tabBtnRank" onclick="switchTab('rank')" role="tab" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer">
+          Xếp hạng
+        </button>
+        <button id="tabBtnSetup" onclick="switchTab('setup')" role="tab" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer">
+          Cài đặt &amp; Link
+        </button>
+      </nav>
+    </header>
+
+    <!-- Offline Pending Queue Banner -->
+    <div id="pendingBanner" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-xl bg-[var(--card)] border border-[var(--warning)] text-xs">
+      <span id="pendingBannerText" class="text-[var(--foreground)] font-medium"></span>
+      <button onclick="flushPendingQueue()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer shrink-0">
+        Gửi lại ngay
+      </button>
+    </div>
+
+    <!-- ==================== TAB 1: MOBILE RECORDER ==================== -->
+    <section id="panelRecord" class="space-y-4">
+      <!-- Draft recovery notice -->
+      <div id="draftNotice" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-xl bg-[var(--card)] border border-[var(--primary)] text-xs">
+        <span id="draftNoticeText" class="text-[var(--foreground)]"></span>
+        <div class="flex gap-2 shrink-0">
+          <button onclick="recoverDraftAndSend()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">Gửi / Xuất bản nháp</button>
+          <button onclick="discardDraft()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">Bỏ</button>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-6 space-y-5">
+        <!-- Class Identifier -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label for="recClassCode" class="text-xs font-medium text-[var(--muted-foreground)] block">Mã lớp / Khu vực</label>
+            <input id="recClassCode" type="text" placeholder="VD: AU-1A" onchange="saveClassIdentity()"
+              class="w-full px-3 py-2.5 rounded-xl text-base font-bold uppercase tracking-wide bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+          <div class="space-y-1">
+            <label for="recClassName" class="text-xs font-medium text-[var(--muted-foreground)] block">Tên hiển thị (tùy chọn)</label>
+            <input id="recClassName" type="text" placeholder="VD: Ấu Nhi 1A" onchange="saveClassIdentity()"
+              class="w-full px-3 py-2.5 rounded-xl text-sm bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+        </div>
+
+        <!-- Giant One-Tap Recorder Action -->
+        <div class="flex flex-col items-center justify-center py-3 space-y-3">
+          <div id="recBigTimer" class="text-4xl sm:text-5xl font-bold font-mono tabular-nums text-[var(--foreground)]">00:00</div>
+          <div id="recStatusText" class="text-xs sm:text-sm text-[var(--muted-foreground)] text-center">
+            Sẵn sàng. Mở micro khi bắt đầu Thánh lễ — tự đồng bộ theo giờ điện thoại.
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-3 w-full max-w-md pt-1">
+            <button id="btnStartRec" onclick="startRecording(false)"
+              class="flex-1 min-w-[190px] py-3.5 px-5 rounded-2xl text-sm sm:text-base font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer shadow-sm">
+              ● BẮT ĐẦU GHI
+            </button>
+            <button id="btnStopAndSend" onclick="stopAndAutoSend()" disabled
+              class="flex-1 min-w-[190px] py-3.5 px-5 rounded-2xl text-sm sm:text-base font-bold bg-[var(--content)] text-[var(--error)] border border-[var(--error)] opacity-40 disabled:cursor-not-allowed cursor-pointer">
+              ■ DỪNG &amp; TỰ GỬI
+            </button>
+          </div>
+
+          <div class="flex flex-wrap justify-center items-center gap-2 text-xs pt-1">
+            <button id="btnStartSim" onclick="startRecording(true)"
+              class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">
+              Thử giả lập
+            </button>
+            <button id="btnQuickMark" onclick="addMarker('Đang thưa đáp')" disabled
+              class="px-3 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] opacity-40 disabled:cursor-not-allowed cursor-pointer">
+              Đánh dấu thưa đáp
+            </button>
+            <label class="flex items-center gap-1.5 text-[var(--muted-foreground)] cursor-pointer px-2">
+              <input id="optWakeLock" type="checkbox" checked class="accent-[var(--primary)]" />
+              Giữ sáng màn hình
+            </label>
+          </div>
+        </div>
+
+        <div id="recAlert" class="hidden px-3 py-2.5 rounded-xl text-xs border border-[var(--warning)] bg-[var(--content)] text-[var(--foreground)]"></div>
+
+        <!-- Compact Live Meters -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 text-center">
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5">
+            <div class="text-xs text-[var(--muted-foreground)]">Âm lượng</div>
+            <div id="liveDb" class="text-lg sm:text-xl font-bold tabular-nums">—</div>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5">
+            <div class="text-xs text-[var(--muted-foreground)]">Giọng trẻ (Mid)</div>
+            <div id="liveMid" class="text-lg sm:text-xl font-bold tabular-nums text-[var(--primary)]">—</div>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5">
+            <div class="text-xs text-[var(--muted-foreground)]">Dữ liệu</div>
+            <div id="liveCount" class="text-lg sm:text-xl font-bold tabular-nums">0s</div>
+          </div>
+        </div>
+
+        <!-- 3-band bars -->
+        <div class="space-y-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="w-24 text-[var(--muted-foreground)] shrink-0">Ù loa (Low)</span>
+            <div class="flex-1 h-2 rounded-full bg-[var(--content)] border border-[var(--border)] overflow-hidden">
+              <div id="barLow" class="h-full rounded-full transition-all duration-100" style="width:0%; background: var(--chart-3);"></div>
+            </div>
+            <span id="txtLow" class="w-11 text-right font-mono tabular-nums">—</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-24 text-[var(--foreground)] font-medium shrink-0">Giọng (Mid)</span>
+            <div class="flex-1 h-2 rounded-full bg-[var(--content)] border border-[var(--border)] overflow-hidden">
+              <div id="barMid" class="h-full rounded-full transition-all duration-100" style="width:0%; background: var(--primary);"></div>
+            </div>
+            <span id="txtMid" class="w-11 text-right font-mono tabular-nums">—</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-24 text-[var(--muted-foreground)] shrink-0">Ồn/Vỗ (High)</span>
+            <div class="flex-1 h-2 rounded-full bg-[var(--content)] border border-[var(--border)] overflow-hidden">
+              <div id="barHigh" class="h-full rounded-full transition-all duration-100" style="width:0%; background: var(--chart-4);"></div>
+            </div>
+            <span id="txtHigh" class="w-11 text-right font-mono tabular-nums">—</span>
+          </div>
+        </div>
+
+        <canvas id="liveCanvas" class="w-full block rounded-xl bg-[var(--content)] border border-[var(--border)]" height="120"></canvas>
+
+        <!-- Manual backup export -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border)] text-xs">
+          <span class="text-[var(--muted-foreground)]">Dự phòng (nếu chưa cấu hình gửi tự động):</span>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnSendToRank" onclick="sendLocalToRank()" disabled class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] opacity-40 disabled:cursor-not-allowed cursor-pointer">
+              Xem trong Xếp hạng
+            </button>
+            <button id="btnExportCsv" onclick="downloadRecordedCSV()" disabled class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-[var(--foreground)] opacity-40 disabled:cursor-not-allowed cursor-pointer">
+              Tải CSV (~180KB)
+            </button>
+            <button id="btnRetryUpload" onclick="uploadCurrentSession()" disabled class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] opacity-40 disabled:cursor-not-allowed cursor-pointer">
+              Gửi lên hệ thống
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: AUTO RANKING DASHBOARD ==================== -->
+    <section id="panelRank" class="hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold">Bảng xếp hạng tự động theo giờ thực</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">
+              Tự căn thẳng hàng các máy dù bấm ghi sớm/muộn lệch nhau · Tự trừ nền loa · Lọc tiếng hét đột biến.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <input id="rankDateInput" type="date"
+              class="px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+            <button onclick="fetchSessionsFromApi()"
+              class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">
+              Tải tự động từ Sheet
+            </button>
+            <button onclick="loadSampleSessions()"
+              class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium cursor-pointer">
+              Dữ liệu mẫu (6 lớp)
+            </button>
+          </div>
+        </div>
+
+        <div id="rankStatusMsg" class="hidden text-xs px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]"></div>
+
+        <!-- Secondary backup dropzone -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition cursor-pointer text-xs">
+            <span class="font-medium">Hoặc chọn nhiều file .CSV / .JSON từ máy</span>
+            <input id="backupFileInput" type="file" accept=".csv,.json,.txt" multiple class="hidden" onchange="handleBackupFiles(this.files)" />
+          </label>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <button onclick="copySummaryForAI()" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium cursor-pointer">
+              Sao chép tóm tắt gửi AI
+            </button>
+            <button onclick="exportRankingCSV()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-[var(--foreground)] font-medium cursor-pointer">
+              Xuất bảng CSV
+            </button>
+            <button onclick="clearSessions()" class="px-2.5 py-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">
+              Xóa
+            </button>
+          </div>
+        </div>
+
+        <div id="sessionChips" class="flex flex-wrap gap-2 items-center"></div>
+
+        <!-- Tuning Controls -->
+        <div class="pt-3 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input id="optCalibrate" type="checkbox" checked onchange="recomputeAndRender()" class="mt-0.5 accent-[var(--primary)]" />
+            <span><strong class="block">Khử nền loa nhà thờ</strong><span class="text-[var(--muted-foreground)]">Bù chênh lệch vị trí loa (P25).</span></span>
+          </label>
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input id="optSpikeFilter" type="checkbox" checked onchange="recomputeAndRender()" class="mt-0.5 accent-[var(--primary)]" />
+            <span><strong class="block">Lọc tiếng hét / đổ ghế</strong><span class="text-[var(--muted-foreground)]">Bỏ giây Max − Avg &gt; 10 dB.</span></span>
+          </label>
+          <div class="space-y-1">
+            <div class="flex justify-between"><span class="font-medium">Ưu tiên giọng trẻ (Mid)</span><span id="lblMidW" class="font-mono tabular-nums text-[var(--primary)]">75%</span></div>
+            <input id="optMidW" type="range" min="0" max="100" step="5" value="75" oninput="updateParamLabels(); recomputeAndRender();" class="w-full" />
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between"><span class="font-medium">Ngưỡng lúc đáp</span><span id="lblThresh" class="font-mono tabular-nums text-[var(--primary)]">+5.5 dB</span></div>
+            <input id="optThresh" type="range" min="2" max="14" step="0.5" value="5.5" oninput="updateParamLabels(); recomputeAndRender();" class="w-full" />
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">Cao nhất</div>
+          <div id="kpiTop" class="text-sm sm:text-base font-bold truncate">—</div>
+          <div id="kpiTopMeta" class="text-xs text-[var(--success)] tabular-nums">—</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">Cần khích lệ</div>
+          <div id="kpiLow" class="text-sm sm:text-base font-bold truncate">—</div>
+          <div id="kpiLowMeta" class="text-xs text-[var(--error)] tabular-nums">—</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">Điểm TB toàn đoàn</div>
+          <div id="kpiAvg" class="text-sm sm:text-base font-bold tabular-nums">—</div>
+          <div id="kpiAvgMeta" class="text-xs text-[var(--muted-foreground)] tabular-nums">—</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)]">Phần đáp tự bắt</div>
+          <div id="kpiWin" class="text-sm sm:text-base font-bold tabular-nums">—</div>
+          <div id="kpiWinMeta" class="text-xs text-[var(--muted-foreground)] tabular-nums">—</div>
+        </div>
+      </div>
+
+      <!-- Synced Timeline Chart -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-semibold">Biểu đồ đồng bộ theo giờ đồng hồ thực</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Vùng tô màu là các lúc toàn bộ các lớp cùng cất tiếng đáp.</p>
+          </div>
+          <div id="chartLegend" class="flex flex-wrap gap-x-3 gap-y-1 text-xs"></div>
+        </div>
+        <div class="relative w-full overflow-x-auto">
+          <canvas id="timelineCanvas" class="w-full block rounded-xl bg-[var(--content)] border border-[var(--border)]" height="240"></canvas>
+          <div id="chartTooltip" class="hidden pointer-events-none absolute z-10 px-2.5 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] shadow-lg text-xs space-y-0.5 max-w-[230px]"></div>
+        </div>
+      </div>
+
+      <!-- Ranking Table -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+        <h3 class="text-sm font-semibold">Bảng xếp hạng từng lớp</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[660px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3 font-medium">Hạng</th>
+                <th class="py-2 px-3 font-medium">Mã &amp; Tên lớp</th>
+                <th class="py-2 px-3 font-medium w-40">Điểm (/100)</th>
+                <th class="py-2 px-3 font-medium text-right">Vượt nền (+dB)</th>
+                <th class="py-2 px-3 font-medium text-right">Nền loa</th>
+                <th class="py-2 px-3 font-medium text-right">Độ đều</th>
+                <th class="py-2 px-3 font-medium">Mức độ</th>
+                <th class="py-2 pl-3 font-medium">Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody id="rankingBody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Segment Breakdown -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+        <h3 class="text-sm font-semibold">Phân tích theo từng phần thưa đáp</h3>
+        <div id="segmentsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: SETUP & CLASS LINKS ==================== -->
+    <section id="panelSetup" class="hidden space-y-4">
+      <!-- Step 1: API URL -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-semibold">1. Kết nối kho Google Sheets tự động (cài 1 lần duy nhất)</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+            Dán đường link Web App của Google Apps Script để mọi điện thoại tự đẩy dữ liệu về cùng 1 chỗ (miễn phí vĩnh viễn, không cần server).
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="setupApiUrl" type="url" placeholder="https://script.google.com/macros/s/..../exec"
+            class="flex-1 px-3 py-2 rounded-xl text-xs sm:text-sm bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+          <button onclick="saveApiUrl()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer shrink-0">
+            Lưu kết nối
+          </button>
+        </div>
+
+        <div id="setupApiStatus" class="text-xs text-[var(--muted-foreground)]"></div>
+
+        <details class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3 text-xs space-y-2">
+          <summary class="font-semibold text-[var(--foreground)] cursor-pointer">Xem hướng dẫn 3 phút tạo link Google Sheets</summary>
+          <ol class="list-decimal list-inside space-y-1.5 text-[var(--muted-foreground)] pt-2">
+            <li>Mở <strong class="text-[var(--foreground)]">Google Drive</strong> → Tạo 1 file <strong class="text-[var(--foreground)]">Google Trang tính (Sheets)</strong> mới.</li>
+            <li>Trên menu, chọn <strong class="text-[var(--foreground)]">Tiện ích mở rộng → Apps Script</strong>.</li>
+            <li>Xóa mã cũ, dán toàn bộ nội dung file <code class="font-mono px-1 rounded bg-[var(--card)] border border-[var(--border)]">google-apps-script/Code.gs</code> rồi bấm <strong class="text-[var(--foreground)]">Lưu</strong>.</li>
+            <li>Bấm <strong class="text-[var(--foreground)]">Triển khai → Tùy chọn triển khai mới → Loại: Ứng dụng web</strong>, chọn <em>Thực thi dưới dạng: Tôi</em> và <em>Ai có quyền truy cập: Bất kỳ ai</em>.</li>
+            <li>Sao chép link có đuôi <code class="font-mono">/exec</code> dán vào ô phía trên và bấm <strong class="text-[var(--foreground)]">Lưu kết nối</strong>.</li>
+          </ol>
+          <div class="pt-2">
+            <button type="button" onclick="copyAppsScriptCode(this)" class="px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-medium hover:border-[var(--primary)] cursor-pointer">
+              Copy nhanh mã Code.gs
+            </button>
+          </div>
+        </details>
+      </div>
+
+      <!-- Step 2: Class List & Auto-Links -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold">2. Danh sách mã lớp &amp; Link gửi tự động</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">
+              Mỗi dòng 1 lớp theo định dạng <code class="font-mono">MA-LOP | Tên hiển thị</code>. Gửi đúng link của từng lớp qua Zalo — giáo lý viên chỉ việc mở và bấm 1 nút!
+            </p>
+          </div>
+          <button onclick="copyAdminLink()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer shrink-0">
+            Copy link Xếp hạng cho bạn
+          </button>
+        </div>
+
+        <textarea id="setupClassesText" rows="5" oninput="renderClassLinks()"
+          class="w-full px-3 py-2 rounded-xl text-xs font-mono bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">CHIEN-1 | Chiên Con 1
+AU-1A | Ấu Nhi 1A
+AU-1B | Ấu Nhi 1B
+THIEU-2A | Thiếu Nhi 2A
+THIEU-2B | Thiếu Nhi 2B
+NGHIA-3A | Nghĩa Sĩ 3A</textarea>
+
+        <div id="classLinksList" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // ---------- Theme Helpers ----------
+    function cssVar(name, fallback) {
+      const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return val || fallback;
+    }
+    const SERIES_TOKENS = ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5', '--chart-6'];
+    const SERIES_FALLBACKS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
+    const seriesColor = i => cssVar(SERIES_TOKENS[i % SERIES_TOKENS.length], SERIES_FALLBACKS[i % SERIES_FALLBACKS.length]);
+
+    // ---------- Local Storage Keys ----------
+    const LS_API = 'td_api_url_v2';
+    const LS_CLASS = 'td_class_code_v2';
+    const LS_CLASS_NAME = 'td_class_name_v2';
+    const LS_CLASSES_TEXT = 'td_classes_list_v2';
+    const LS_DEVICE_ID = 'td_device_id_v2';
+    const LS_PENDING = 'td_pending_queue_v2';
+    const LS_DRAFT = 'td_active_draft_v2';
+
+    function getDeviceId() {
+      let id = localStorage.getItem(LS_DEVICE_ID);
+      if (!id) {
+        id = 'dev-' + Math.random().toString(36).slice(2, 9);
+        localStorage.setItem(LS_DEVICE_ID, id);
+      }
+      return id;
+    }
+
+    // ---------- Global State ----------
+    let apiUrl = localStorage.getItem(LS_API) || '';
+    let sessions = []; // [{ classCode, className, colorIdx, visible, samples: [[epochSec, dbAvg, dbMax, low, mid, high, marker]] }]
+    let lastAnalysis = null;
+
+    // Recorder state
+    let isRecording = false;
+    let isSimulating = false;
+    let audioCtx = null, analyser = null, micStream = null, wakeLockObj = null;
+    let sampleTimer = null, commitTimer = null, draftTimer = null;
+    let recStartEpoch = 0;
+    let bucket = { avg: [], low: [], mid: [], high: [] };
+    let recordedSamples = []; // [epochSec, dbAvg, dbMax, lowDb, midDb, highDb, marker]
+    let pendingMarker = '';
+    let liveHistory = [];
+
+    // ---------- Utilities ----------
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+    const mean = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+    function percentile(arr, p) {
+      if (!arr.length) return 0;
+      const s = [...arr].sort((a, b) => a - b);
+      const idx = (s.length - 1) * p;
+      const lo = Math.floor(idx), hi = Math.ceil(idx);
+      return s[lo] + (s[hi] - s[lo]) * (idx - lo);
+    }
+    const median = arr => percentile(arr, 0.5);
+    function formatMMSS(sec) {
+      const s = Math.max(0, Math.round(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+    function formatClock(epochSec) {
+      const d = new Date(epochSec * 1000);
+      return d.toTimeString().slice(0, 8);
+    }
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    const escapeHtml = str => String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    function triggerDownload(content, fileName, mime = 'text/csv;charset=utf-8;') {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = fileName;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // ---------- Tab Switcher ----------
+    function switchTab(tab) {
+      const map = { record: 'panelRecord', rank: 'panelRank', setup: 'panelSetup' };
+      const btns = { record: 'tabBtnRecord', rank: 'tabBtnRank', setup: 'tabBtnSetup' };
+      Object.keys(map).forEach(k => {
+        document.getElementById(map[k]).classList.toggle('hidden', k !== tab);
+        const btn = document.getElementById(btns[k]);
+        btn.classList.toggle('bg-[var(--primary)]', k === tab);
+        btn.classList.toggle('text-[var(--primary-foreground)]', k === tab);
+        btn.classList.toggle('text-[var(--muted-foreground)]', k !== tab);
+      });
+      if (tab === 'rank') requestAnimationFrame(drawTimelineChart);
+      if (tab === 'record') requestAnimationFrame(drawLiveChart);
+      if (tab === 'setup') renderClassLinks();
+    }
+
+    // ---------- Connection / Config ----------
+    function updateConnBadge() {
+      const el = document.getElementById('connBadge');
+      if (apiUrl) {
+        el.textContent = 'Đã nối Google Sheets tự động';
+      } else {
+        el.textContent = 'Chế độ thử nghiệm / Offline';
+      }
+      const st = document.getElementById('setupApiStatus');
+      if (st) {
+        st.textContent = apiUrl
+          ? `Đang kết nối: ${apiUrl}`
+          : 'Chưa gắn link Google Apps Script — các máy vẫn ghi & xuất CSV bình thường.';
+      }
+    }
+
+    function saveApiUrl() {
+      const v = document.getElementById('setupApiUrl').value.trim();
+      apiUrl = v;
+      if (v) localStorage.setItem(LS_API, v);
+      else localStorage.removeItem(LS_API);
+      updateConnBadge();
+      renderClassLinks();
+    }
+
+    function saveClassIdentity() {
+      const code = document.getElementById('recClassCode').value.trim().toUpperCase();
+      const name = document.getElementById('recClassName').value.trim();
+      document.getElementById('recClassCode').value = code;
+      localStorage.setItem(LS_CLASS, code);
+      localStorage.setItem(LS_CLASS_NAME, name);
+    }
+
+    function getParsedClasses() {
+      const text = document.getElementById('setupClassesText').value;
+      localStorage.setItem(LS_CLASSES_TEXT, text);
+      return text.split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+        const parts = line.split('|').map(s => s.trim());
+        const code = (parts[0] || '').toUpperCase().replace(/\s+/g, '-');
+        return { code, name: parts[1] || code };
+      }).filter(c => c.code);
+    }
+
+    function buildClassLink(code, name) {
+      const base = location.href.split('?')[0].split('#')[0];
+      const q = new URLSearchParams();
+      q.set('lop', code);
+      if (name && name !== code) q.set('ten', name);
+      if (apiUrl) q.set('api', apiUrl);
+      return `${base}?${q.toString()}`;
+    }
+
+    function copyText(text, btn) {
+      const done = () => {
+        if (!btn) return;
+        const orig = btn.textContent;
+        btn.textContent = 'Đã copy ✓';
+        setTimeout(() => btn.textContent = orig, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else fallbackCopy(text, done);
+    }
+
+    function fallbackCopy(text, done) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+      done();
+    }
+
+
+    const EMBEDDED_GS_CODE = "/**\n * Google Apps Script — Backend MIỄN PHÍ cho Hệ thống Đo & Xếp Hạng Thưa Đáp Thánh Lễ\n * Cách cài đặt (chỉ làm 1 lần, ~3 phút):\n * 1. Tạo 1 Google Sheet mới trên Google Drive.\n * 2. Vào Tiện ích mở rộng (Extensions) > Apps Script.\n * 3. Xóa mã mặc định, dán toàn bộ file này vào và bấm Lưu (Ctrl+S / Cmd+S).\n * 4. Bấm Triển khai (Deploy) > Tùy chọn triển khai mới (New deployment):\n *    - Loại: Ứng dụng web (Web app)\n *    - Thực thi dưới dạng (Execute as): Tôi (Me)\n *    - Ai có quyền truy cập (Who has access): Bất kỳ ai (Anyone)\n * 5. Copy đường link Web App (https://script.google.com/macros/s/.../exec) dán vào tab \"Cài đặt\".\n */\n\nconst SHEET_NAME = 'DuLieuThuaDap';\nconst CHUNK_SIZE = 40000; // Giới hạn 1 ô Google Sheets là 50.000 ký tự -> cắt nhỏ an toàn\n\nfunction getOrCreateSheet() {\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  let sheet = ss.getSheetByName(SHEET_NAME);\n  if (!sheet) {\n    sheet = ss.insertSheet(SHEET_NAME);\n    sheet.appendRow([\n      'received_at',\n      'session_date',\n      'class_code',\n      'class_name',\n      'device_id',\n      'start_epoch',\n      'duration_sec',\n      'sample_count',\n      'chunk_count',\n      'avg_mid_db',\n      'base_mid_db',\n      'data_1',\n      'data_2',\n      'data_3',\n      'data_4'\n    ]);\n    sheet.setFrozenRows(1);\n  }\n  return sheet;\n}\n\nfunction jsonOut(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\n/**\n * Nhận dữ liệu từ điện thoại các lớp gửi lên (POST dạng text/plain để tránh lỗi CORS preflight)\n */\nfunction doPost(e) {\n  const lock = LockService.getScriptLock();\n  try {\n    // Chờ tối đa 25 giây nếu nhiều lớp bấm gửi cùng lúc cuối lễ\n    lock.waitLock(25000);\n\n    const rawBody = e && e.postData && e.postData.contents ? e.postData.contents : '';\n    if (!rawBody) {\n      return jsonOut({ ok: false, error: 'Empty payload' });\n    }\n\n    const payload = JSON.parse(rawBody);\n    const sessionDate = String(payload.sessionDate || new Date().toISOString().slice(0, 10));\n    const classCode = String(payload.classCode || 'UNKNOWN').trim().toUpperCase();\n    const className = String(payload.className || classCode).trim();\n    const deviceId = String(payload.deviceId || '').trim();\n    const startEpoch = Number(payload.startEpoch || 0);\n    const durationSec = Number(payload.durationSec || 0);\n    const samples = Array.isArray(payload.samples) ? payload.samples : [];\n    const avgMidDb = Number(payload.avgMidDb || 0);\n    const baseMidDb = Number(payload.baseMidDb || 0);\n\n    const serialized = JSON.stringify(samples);\n    const chunks = [];\n    for (let i = 0; i < serialized.length; i += CHUNK_SIZE) {\n      chunks.push(serialized.slice(i, i + CHUNK_SIZE));\n    }\n\n    const sheet = getOrCreateSheet();\n    sheet.appendRow([\n      new Date().toISOString(),\n      sessionDate,\n      classCode,\n      className,\n      deviceId,\n      startEpoch,\n      durationSec,\n      samples.length,\n      chunks.length,\n      avgMidDb,\n      baseMidDb,\n      chunks[0] || '',\n      chunks[1] || '',\n      chunks[2] || '',\n      chunks[3] || ''\n    ]);\n\n    return jsonOut({\n      ok: true,\n      sessionDate: sessionDate,\n      classCode: classCode,\n      sampleCount: samples.length,\n      chunks: chunks.length\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err && err.message ? err.message : err) });\n  } finally {\n    try { lock.releaseLock(); } catch (_) {}\n  }\n}\n\n/**\n * Trang Xếp hạng tự động lấy dữ liệu về:\n * - GET ?action=dates -> Trả danh sách ngày có dữ liệu\n * - GET ?date=YYYY-MM-DD -> Trả toàn bộ bản ghi các lớp trong ngày đó (lấy bản mới nhất nếu trùng mã lớp + thiết bị)\n */\nfunction doGet(e) {\n  try {\n    const sheet = getOrCreateSheet();\n    const lastRow = sheet.getLastRow();\n    if (lastRow <= 1) {\n      return jsonOut({ ok: true, dates: [], sessions: [] });\n    }\n\n    const params = (e && e.parameter) || {};\n    const action = params.action || '';\n    const values = sheet.getRange(2, 1, lastRow - 1, 15).getValues();\n\n    const dateSet = {};\n    values.forEach(r => {\n      const d = String(r[1] || '').slice(0, 10);\n      if (d) dateSet[d] = (dateSet[d] || 0) + 1;\n    });\n    const dates = Object.keys(dateSet).sort().reverse();\n\n    if (action === 'dates') {\n      return jsonOut({ ok: true, dates: dates, counts: dateSet });\n    }\n\n    const targetDate = params.date ? String(params.date).slice(0, 10) : (dates[0] || '');\n    const latestByClass = {};\n\n    values.forEach(r => {\n      const d = String(r[1] || '').slice(0, 10);\n      if (targetDate && d !== targetDate) return;\n\n      const classCode = String(r[2] || '').trim().toUpperCase();\n      if (!classCode) return;\n\n      const combined = String(r[11] || '') + String(r[12] || '') + String(r[13] || '') + String(r[14] || '');\n      let samples = [];\n      try {\n        samples = combined ? JSON.parse(combined) : [];\n      } catch (_) {\n        samples = [];\n      }\n\n      // Lưu bản mới nhất theo mã lớp (nếu gửi lại lần 2 thì lấy bản sau)\n      latestByClass[classCode] = {\n        receivedAt: String(r[0] || ''),\n        sessionDate: d,\n        classCode: classCode,\n        className: String(r[3] || classCode),\n        deviceId: String(r[4] || ''),\n        startEpoch: Number(r[5] || 0),\n        durationSec: Number(r[6] || 0),\n        sampleCount: Number(r[7] || samples.length),\n        avgMidDb: Number(r[9] || 0),\n        baseMidDb: Number(r[10] || 0),\n        samples: samples\n      };\n    });\n\n    const sessions = Object.keys(latestByClass).map(k => latestByClass[k]);\n    return jsonOut({ ok: true, date: targetDate, dates: dates, sessions: sessions });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err && err.message ? err.message : err) });\n  }\n}\n";
+    function copyAppsScriptCode(btn) {
+      copyText(EMBEDDED_GS_CODE, btn);
+    }
+
+    function copyAdminLink() {
+      const base = location.href.split('?')[0].split('#')[0];
+      const q = new URLSearchParams();
+      q.set('mode', 'rank');
+      if (apiUrl) q.set('api', apiUrl);
+      copyText(`${base}?${q.toString()}`);
+    }
+
+    function renderClassLinks() {
+      const list = getParsedClasses();
+      const box = document.getElementById('classLinksList');
+      box.innerHTML = list.map(c => {
+        const link = buildClassLink(c.code, c.name);
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs">
+            <div class="min-w-0">
+              <div class="font-bold text-[var(--foreground)]">${escapeHtml(c.code)}</div>
+              <div class="text-[var(--muted-foreground)] truncate">${escapeHtml(c.name)}</div>
+            </div>
+            <button onclick='copyText(${JSON.stringify(link)}, this)'
+              class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-medium hover:border-[var(--primary)] cursor-pointer shrink-0">
+              Copy link
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ---------- Offline Queue & Draft Recovery ----------
+    function loadPendingQueue() {
+      try { return JSON.parse(localStorage.getItem(LS_PENDING) || '[]'); }
+      catch (_) { return []; }
+    }
+    function savePendingQueue(q) {
+      localStorage.setItem(LS_PENDING, JSON.stringify(q));
+      updatePendingBanner();
+    }
+    function updatePendingBanner() {
+      const q = loadPendingQueue();
+      const b = document.getElementById('pendingBanner');
+      if (!q.length) { b.classList.add('hidden'); return; }
+      b.classList.remove('hidden');
+      document.getElementById('pendingBannerText').textContent = `Có ${q.length} bản ghi đang chờ mạng để gửi tự động (${q.map(x => x.classCode).join(', ')}).`;
+    }
+
+    async function postPayload(payload) {
+      if (!apiUrl) return { ok: false, noApi: true };
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // avoid CORS preflight on Apps Script
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      return json;
+    }
+
+    async function flushPendingQueue() {
+      if (!apiUrl) {
+        showRecAlert('Chưa cấu hình link Google Sheets trong tab "Cài đặt & Link".');
+        return;
+      }
+      const q = loadPendingQueue();
+      if (!q.length) return;
+      const remain = [];
+      for (const item of q) {
+        try {
+          const out = await postPayload(item);
+          if (!out || !out.ok) remain.push(item);
+        } catch (_) {
+          remain.push(item);
+        }
+      }
+      savePendingQueue(remain);
+      if (remain.length === 0) showRecAlert('Đã tự động gửi toàn bộ bản ghi chờ lên Google Sheets thành công!');
+    }
+
+    window.addEventListener('online', () => {
+      if (apiUrl && loadPendingQueue().length) flushPendingQueue();
+    });
+
+    function checkDraftRecovery() {
+      try {
+        const raw = localStorage.getItem(LS_DRAFT);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d && Array.isArray(d.samples) && d.samples.length >= 10) {
+          document.getElementById('draftNotice').classList.remove('hidden');
+          document.getElementById('draftNoticeText').textContent = `Phát hiện bản nháp chưa gửi của lớp ${d.classCode} (${d.samples.length} giây).`;
+        }
+      } catch (_) {}
+    }
+    function recoverDraftAndSend() {
+      try {
+        const d = JSON.parse(localStorage.getItem(LS_DRAFT) || 'null');
+        if (!d || !d.samples) return;
+        recordedSamples = d.samples;
+        recStartEpoch = d.startEpoch || d.samples[0][0];
+        document.getElementById('recClassCode').value = d.classCode || '';
+        document.getElementById('recClassName').value = d.className || '';
+        document.getElementById('liveCount').textContent = recordedSamples.length + 's';
+        document.getElementById('draftNotice').classList.add('hidden');
+        setRecUi(false);
+        if (apiUrl) uploadCurrentSession();
+        else sendLocalToRank();
+      } catch (_) {}
+    }
+    function discardDraft() {
+      localStorage.removeItem(LS_DRAFT);
+      document.getElementById('draftNotice').classList.add('hidden');
+    }
+
+    // ---------- Recorder ----------
+    function showRecAlert(msg) {
+      const box = document.getElementById('recAlert');
+      if (!msg) { box.classList.add('hidden'); return; }
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function setRecUi(running) {
+      const dis = (id, flag) => {
+        const el = document.getElementById(id);
+        el.disabled = flag;
+        el.classList.toggle('opacity-40', flag);
+      };
+      dis('btnStartRec', running);
+      dis('btnStartSim', running);
+      dis('btnStopAndSend', !running);
+      dis('btnQuickMark', !running);
+      const hasData = recordedSamples.length > 0;
+      dis('btnSendToRank', !hasData);
+      dis('btnExportCsv', !hasData);
+      dis('btnRetryUpload', !hasData);
+    }
+
+    async function startRecording(simulate) {
+      showRecAlert('');
+      const code = document.getElementById('recClassCode').value.trim().toUpperCase();
+      if (!code) {
+        showRecAlert('Vui lòng nhập Mã lớp (ví dụ: AU-1A) trước khi bắt đầu ghi.');
+        document.getElementById('recClassCode').focus();
+        return;
+      }
+      saveClassIdentity();
+
+      recordedSamples = [];
+      liveHistory = [];
+      bucket = { avg: [], low: [], mid: [], high: [] };
+      pendingMarker = '';
+      isSimulating = simulate;
+
+      if (!simulate) {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Khung xem trước hiện tại không mở quyền micro. Hãy bấm "Thử giả lập" hoặc mở bằng Chrome/Safari qua link HTTPS.');
+          }
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+          });
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const src = audioCtx.createMediaStreamSource(micStream);
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 2048;
+          src.connect(analyser);
+        } catch (err) {
+          showRecAlert(err.message || 'Không mở được micro. Thử nút "Thử giả lập".');
+          return;
+        }
+      }
+
+      if (document.getElementById('optWakeLock').checked && navigator.wakeLock) {
+        try { wakeLockObj = await navigator.wakeLock.request('screen'); } catch (_) {}
+      }
+
+      isRecording = true;
+      recStartEpoch = Math.floor(Date.now() / 1000);
+      document.getElementById('recStatusText').textContent = simulate
+        ? `Đang giả lập cho lớp ${code}...`
+        : `Đang ghi cho lớp ${code} — đặt điện thoại cố định gần khu vực các em.`;
+      setRecUi(true);
+
+      sampleTimer = setInterval(sampleTick, 100);
+      commitTimer = setInterval(commitSecond, 1000);
+      draftTimer = setInterval(saveDraftSnapshot, 10000);
+    }
+
+    function bandEnergyDb(freqData, binHz, fLow, fHigh, calib) {
+      const iStart = Math.max(0, Math.floor(fLow / binHz));
+      const iEnd = Math.min(freqData.length - 1, Math.ceil(fHigh / binHz));
+      if (iEnd <= iStart) return 30;
+      let sum = 0;
+      for (let i = iStart; i <= iEnd; i++) {
+        const lin = Math.pow(10, freqData[i] / 20);
+        sum += lin * lin;
+      }
+      const rms = Math.sqrt(sum / (iEnd - iStart + 1));
+      return clamp(20 * Math.log10(Math.max(rms, 1e-6)) + calib, 20, 120);
+    }
+
+    function sampleTick() {
+      const calib = 95;
+      let dbAll, dbLow, dbMid, dbHigh;
+      if (isSimulating) {
+        const t = Math.floor(Date.now() / 1000) - recStartEpoch;
+        const active = (t % 18) >= 6 && (t % 18) <= 13;
+        const boost = active ? 12 : 0;
+        const n = (Math.random() - 0.5) * 2.5;
+        dbAll = 46 + boost * 0.85 + n;
+        dbLow = 47 + boost * 0.3 + n;
+        dbMid = 43 + boost + n;
+        dbHigh = 38 + boost * 0.45 + n;
+      } else {
+        const td = new Float32Array(analyser.fftSize);
+        analyser.getFloatTimeDomainData(td);
+        let sumSq = 0;
+        for (let i = 0; i < td.length; i++) sumSq += td[i] * td[i];
+        dbAll = clamp(20 * Math.log10(Math.max(Math.sqrt(sumSq / td.length), 1e-6)) + calib, 20, 120);
+        const fd = new Float32Array(analyser.frequencyBinCount);
+        analyser.getFloatFrequencyData(fd);
+        const binHz = (audioCtx.sampleRate / 2) / analyser.frequencyBinCount;
+        dbLow = bandEnergyDb(fd, binHz, 60, 250, calib);
+        dbMid = bandEnergyDb(fd, binHz, 250, 3500, calib);
+        dbHigh = bandEnergyDb(fd, binHz, 3500, 8000, calib);
+      }
+
+      bucket.avg.push(dbAll); bucket.low.push(dbLow); bucket.mid.push(dbMid); bucket.high.push(dbHigh);
+      document.getElementById('liveDb').textContent = dbAll.toFixed(1);
+      document.getElementById('liveMid').textContent = dbMid.toFixed(1);
+      document.getElementById('txtLow').textContent = dbLow.toFixed(0);
+      document.getElementById('txtMid').textContent = dbMid.toFixed(0);
+      document.getElementById('txtHigh').textContent = dbHigh.toFixed(0);
+      document.getElementById('barLow').style.width = clamp((dbLow - 25) * 1.5, 0, 100) + '%';
+      document.getElementById('barMid').style.width = clamp((dbMid - 25) * 1.5, 0, 100) + '%';
+      document.getElementById('barHigh').style.width = clamp((dbHigh - 25) * 1.5, 0, 100) + '%';
+    }
+
+    function commitSecond() {
+      if (!bucket.avg.length) return;
+      const epochSec = Math.floor(Date.now() / 1000);
+      const sample = [
+        epochSec,
+        Number(mean(bucket.avg).toFixed(1)),
+        Number(Math.max(...bucket.avg).toFixed(1)),
+        Number(mean(bucket.low).toFixed(1)),
+        Number(mean(bucket.mid).toFixed(1)),
+        Number(mean(bucket.high).toFixed(1)),
+        pendingMarker
+      ];
+      pendingMarker = '';
+      bucket = { avg: [], low: [], mid: [], high: [] };
+      recordedSamples.push(sample);
+
+      liveHistory.push({ db: sample[1], mid: sample[4] });
+      if (liveHistory.length > 60) liveHistory.shift();
+
+      document.getElementById('recBigTimer').textContent = formatMMSS(epochSec - recStartEpoch);
+      document.getElementById('liveCount').textContent = recordedSamples.length + 's';
+      drawLiveChart();
+    }
+
+    function addMarker(label) {
+      pendingMarker = label;
+      const prev = document.getElementById('recStatusText').textContent;
+      document.getElementById('recStatusText').textContent = `Đã đánh dấu: "${label}"`;
+      setTimeout(() => { if (isRecording) document.getElementById('recStatusText').textContent = prev; }, 1800);
+    }
+
+    function saveDraftSnapshot() {
+      if (!recordedSamples.length) return;
+      try {
+        localStorage.setItem(LS_DRAFT, JSON.stringify({
+          classCode: document.getElementById('recClassCode').value.trim().toUpperCase(),
+          className: document.getElementById('recClassName').value.trim(),
+          startEpoch: recStartEpoch,
+          samples: recordedSamples
+        }));
+      } catch (_) {}
+    }
+
+    function buildCurrentPayload() {
+      const code = document.getElementById('recClassCode').value.trim().toUpperCase() || 'LOP';
+      const name = document.getElementById('recClassName').value.trim() || code;
+      const mids = recordedSamples.map(s => s[4]);
+      return {
+        sessionDate: todayStr(),
+        classCode: code,
+        className: name,
+        deviceId: getDeviceId(),
+        startEpoch: recStartEpoch,
+        durationSec: recordedSamples.length,
+        avgMidDb: Number(mean(mids).toFixed(1)),
+        baseMidDb: Number(percentile(mids, 0.25).toFixed(1)),
+        samples: recordedSamples
+      };
+    }
+
+    async function stopAndAutoSend() {
+      isRecording = false;
+      clearInterval(sampleTimer); clearInterval(commitTimer); clearInterval(draftTimer);
+      if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+      if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+      if (wakeLockObj) { wakeLockObj.release().catch(() => {}); wakeLockObj = null; }
+      setRecUi(false);
+
+      if (!recordedSamples.length) return;
+      saveDraftSnapshot();
+
+      if (apiUrl) {
+        await uploadCurrentSession();
+      } else {
+        document.getElementById('recStatusText').textContent = `Đã ghi xong ${recordedSamples.length} giây. Bạn có thể bấm "Xem trong Xếp hạng" hoặc "Tải CSV".`;
+        showRecAlert('Chưa dán link Google Sheets nên bản ghi tạm lưu trên máy. Mở tab "Cài đặt & Link" để bật gửi tự động 1 chạm.');
+      }
+    }
+
+    async function uploadCurrentSession() {
+      if (!recordedSamples.length) return;
+      if (!apiUrl) {
+        showRecAlert('Chưa cấu hình link Google Sheets trong tab "Cài đặt & Link".');
+        return;
+      }
+      const payload = buildCurrentPayload();
+      document.getElementById('recStatusText').textContent = 'Đang tự động gửi dữ liệu lên hệ thống...';
+      try {
+        const res = await postPayload(payload);
+        if (res && res.ok) {
+          localStorage.removeItem(LS_DRAFT);
+          document.getElementById('recStatusText').textContent = `✓ Đã gửi xong lớp ${payload.classCode} (${payload.durationSec} giây)!`;
+          showRecAlert('');
+        } else {
+          throw new Error((res && res.error) || 'Máy chủ chưa phản hồi OK');
+        }
+      } catch (err) {
+        const q = loadPendingQueue();
+        q.push(payload);
+        savePendingQueue(q);
+        document.getElementById('recStatusText').textContent = 'Mất mạng — đã lưu an toàn vào hàng đợi, sẽ tự gửi lại khi có mạng!';
+        showRecAlert('Lỗi mạng tạm thời: ' + (err.message || err));
+      }
+    }
+
+    function sendLocalToRank() {
+      if (!recordedSamples.length) return;
+      const p = buildCurrentPayload();
+      upsertSession({ classCode: p.classCode, className: p.className, samples: [...p.samples], visible: true });
+      switchTab('rank');
+      recomputeAndRender();
+    }
+
+    function downloadRecordedCSV() {
+      if (!recordedSamples.length) return;
+      const code = document.getElementById('recClassCode').value.trim().toUpperCase() || 'LOP';
+      const header = 'epoch_sec,timestamp,class_code,db_avg,db_max,low_db,mid_db,high_db,marker\n';
+      const rows = recordedSamples.map(s =>
+        `${s[0]},${formatClock(s[0])},"${code}",${s[1]},${s[2]},${s[3]},${s[4]},${s[5]},"${(s[6] || '').replace(/"/g, '""')}"`
+      ).join('\n');
+      triggerDownload('\uFEFF' + header + rows, `thua_dap_${code}_${todayStr()}.csv`);
+    }
+
+    function drawLiveChart() {
+      const canvas = document.getElementById('liveCanvas');
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(260, canvas.parentElement.clientWidth);
+      const h = 120;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const muted = cssVar('--muted-foreground', '#94a3b8');
+      const border = cssVar('--border', '#334155');
+      const primary = cssVar('--primary', '#3b82f6');
+      if (!liveHistory.length) {
+        ctx.fillStyle = muted; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Biểu đồ 60 giây gần nhất', w / 2, h / 2 + 4);
+        return;
+      }
+      const pad = { l: 32, r: 8, t: 10, b: 14 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const yAt = v => pad.t + ph - ((clamp(v, 30, 95) - 30) / 65) * ph;
+      const xAt = i => pad.l + (i / 59) * pw;
+
+      ctx.strokeStyle = border; ctx.globalAlpha = 0.4;
+      [45, 65, 85].forEach(v => {
+        ctx.beginPath(); ctx.moveTo(pad.l, yAt(v)); ctx.lineTo(w - pad.r, yAt(v)); ctx.stroke();
+        ctx.globalAlpha = 1; ctx.fillStyle = muted; ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText(v, pad.l - 4, yAt(v) + 4); ctx.globalAlpha = 0.4;
+      });
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = primary; ctx.lineWidth = 2; ctx.beginPath();
+      liveHistory.forEach((p, i) => i === 0 ? ctx.moveTo(xAt(i), yAt(p.mid)) : ctx.lineTo(xAt(i), yAt(p.mid)));
+      ctx.stroke();
+    }
+
+    // ---------- Ranking & Real Wall-Clock Sync ----------
+    function upsertSession(s) {
+      const idx = sessions.findIndex(x => x.classCode === s.classCode);
+      if (idx !== -1) {
+        s.colorIdx = sessions[idx].colorIdx;
+        sessions[idx] = s;
+      } else {
+        s.colorIdx = sessions.length;
+        sessions.push(s);
+      }
+    }
+
+    function clearSessions() {
+      sessions = [];
+      lastAnalysis = null;
+      recomputeAndRender();
+    }
+
+    function showRankStatus(msg) {
+      const el = document.getElementById('rankStatusMsg');
+      if (!msg) { el.classList.add('hidden'); return; }
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    async function fetchSessionsFromApi() {
+      if (!apiUrl) {
+        showRankStatus('Chưa cấu hình link Google Sheets. Vào tab "Cài đặt & Link" để kết nối hoặc bấm "Dữ liệu mẫu (6 lớp)".');
+        return;
+      }
+      const date = document.getElementById('rankDateInput').value || todayStr();
+      showRankStatus(`Đang tải dữ liệu ngày ${date} từ Google Sheets...`);
+      try {
+        const res = await fetch(`${apiUrl}?date=${encodeURIComponent(date)}`);
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error((data && data.error) || 'Lỗi đọc dữ liệu');
+        sessions = [];
+        (data.sessions || []).forEach(s => {
+          upsertSession({
+            classCode: s.classCode,
+            className: s.className || s.classCode,
+            samples: s.samples || [],
+            visible: true
+          });
+        });
+        showRankStatus(sessions.length
+          ? `Đã đồng bộ tự động ${sessions.length} lớp trong ngày ${data.date || date}.`
+          : `Chưa có lớp nào gửi dữ liệu cho ngày ${date}.`);
+        recomputeAndRender();
+      } catch (err) {
+        showRankStatus('Không tải được từ Google Sheets: ' + (err.message || err));
+      }
+    }
+
+    function loadSampleSessions() {
+      // Base clock: 08:15:00 today, deliberately staggering start times to prove real-time sync!
+      const baseDate = new Date();
+      baseDate.setHours(8, 15, 0, 0);
+      const t0 = Math.floor(baseDate.getTime() / 1000);
+
+      const responseWindows = [
+        { s: 25, e: 40, label: 'Chúa ở cùng anh chị em' },
+        { s: 75, e: 100, label: 'Kinh Vinh Danh' },
+        { s: 138, e: 156, label: 'Đáp ca' },
+        { s: 198, e: 224, label: 'Kinh Lạy Cha' },
+        { s: 258, e: 272, label: 'Amen cuối lễ' }
+      ];
+
+      const profiles = [
+        { code: 'AU-1A', name: 'Ấu Nhi 1A', startOffset: 0, baseDb: 46, baseMid: 43, gain: [15.5, 16.0, 14.2, 15.1, 14.0], spike: -1 },
+        { code: 'NGHIA-3A', name: 'Nghĩa Sĩ 3A', startOffset: 12, baseDb: 47, baseMid: 44, gain: [13.2, 14.0, 12.8, 13.7, 13.0], spike: -1 },
+        { code: 'AU-1B', name: 'Ấu Nhi 1B', startOffset: -8, baseDb: 45, baseMid: 42, gain: [12.4, 11.8, 10.2, 8.6, 8.1], spike: -1 },
+        { code: 'CHIEN-1', name: 'Chiên Con 1 (gần loa)', startOffset: 5, baseDb: 58, baseMid: 54, gain: [7.6, 8.4, 7.1, 7.9, 6.8], spike: -1 },
+        { code: 'THIEU-2A', name: 'Thiếu Nhi 2A', startOffset: 18, baseDb: 46, baseMid: 43, gain: [6.5, 7.1, 6.0, 5.6, 5.1], spike: 118 },
+        { code: 'THIEU-2B', name: 'Thiếu Nhi 2B', startOffset: 4, baseDb: 45, baseMid: 42, gain: [3.2, 3.6, 2.8, 3.0, 2.6], spike: -1 }
+      ];
+
+      sessions = profiles.map((p, idx) => {
+        const samples = [];
+        for (let t = p.startOffset; t < 300; t++) {
+          const epoch = t0 + t;
+          const seed = Math.sin(t * 12.9898 + idx * 78.233) * 43758.5453;
+          const n = (seed - Math.floor(seed) - 0.5) * 2.2;
+          let boost = 0, marker = '';
+          responseWindows.forEach(w => {
+            if (t >= w.s && t <= w.e) {
+              const env = Math.sin(((t - w.s) / (w.e - w.s)) * Math.PI);
+              boost = p.gain[responseWindows.indexOf(w)] * (0.45 + 0.55 * env);
+              if (t === w.s) marker = w.label;
+            }
+          });
+          const pa = (t >= 14 && t <= 22) || (t >= 184 && t <= 194);
+          const paBoost = pa ? (p.code === 'CHIEN-1' ? 8.5 : 3.4) : 0;
+          const dbAvg = p.baseDb + boost * 0.85 + paBoost + n;
+          const midDb = p.baseMid + boost + paBoost * 0.5 + n * 0.9;
+          const lowDb = p.baseDb + 1.4 + boost * 0.35 + paBoost * 1.15 + n;
+          const highDb = p.baseDb - 6.5 + boost * 0.45 + n;
+          let dbMax = dbAvg + 2.2 + Math.abs(n);
+          if (t === p.spike) dbMax += 19;
+          samples.push([
+            epoch,
+            Number((t === p.spike ? dbAvg + 6 : dbAvg).toFixed(1)),
+            Number(dbMax.toFixed(1)),
+            Number(lowDb.toFixed(1)),
+            Number((t === p.spike ? midDb + 6 : midDb).toFixed(1)),
+            Number(highDb.toFixed(1)),
+            marker
+          ]);
+        }
+        return { classCode: p.code, className: p.name, colorIdx: idx, visible: true, samples };
+      });
+      showRankStatus('Đang hiển thị dữ liệu mẫu 6 lớp (có độ lệch giờ bấm bắt đầu từ -8s đến +18s để minh họa đồng bộ giờ thực).');
+      recomputeAndRender();
+    }
+
+    function handleBackupFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      const files = Array.from(fileList);
+      let done = 0;
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const text = String(e.target.result || '').replace(/^\uFEFF/, '').trim();
+          const code = file.name.replace(/\.(csv|json|txt)$/i, '').replace(/^thua_dap_/i, '').toUpperCase();
+          if (text.startsWith('{') || text.startsWith('[')) {
+            try {
+              const j = JSON.parse(text);
+              if (Array.isArray(j.samples)) {
+                upsertSession({ classCode: j.classCode || code, className: j.className || code, samples: j.samples, visible: true });
+              }
+            } catch (_) {}
+          } else {
+            const parsed = parseBackupCsv(text, code);
+            if (parsed) upsertSession(parsed);
+          }
+          if (++done === files.length) {
+            showRankStatus(`Đã nạp ${files.length} file dự phòng từ máy.`);
+            recomputeAndRender();
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+      document.getElementById('backupFileInput').value = '';
+    }
+
+    function parseBackupCsv(text, fallbackCode) {
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      if (lines.length < 2) return null;
+      const delim = lines[0].includes('\t') ? '\t' : ',';
+      let hi = 0;
+      for (let i = 0; i < Math.min(10, lines.length); i++) {
+        if (/db|leq|epoch|time/i.test(lines[i])) { hi = i; break; }
+      }
+      const hdr = lines[hi].split(delim).map(s => s.replace(/^"|"$/g, '').trim().toLowerCase());
+      const col = (...ks) => hdr.findIndex(h => ks.some(k => h.includes(k)));
+      const cEp = col('epoch'), cTs = col('timestamp', 'time'), cCode = col('class_code', 'zone', 'lop');
+      const cAvg = col('db_avg', 'leq', 'dba', 'db'), cMax = col('db_max', 'max');
+      const cLow = col('low'), cMid = col('mid'), cHigh = col('high'), cMk = col('marker', 'label');
+      if (cAvg === -1) return null;
+
+      let code = fallbackCode;
+      const baseMidnight = Math.floor(new Date().setHours(0, 0, 0, 0) / 1000);
+      const samples = [];
+      for (let i = hi + 1; i < lines.length; i++) {
+        const cols = lines[i].split(delim).map(s => s.replace(/^"|"$/g, '').trim());
+        const avg = parseFloat(cols[cAvg]);
+        if (Number.isNaN(avg)) continue;
+        let epoch = baseMidnight + samples.length;
+        if (cEp !== -1 && !Number.isNaN(parseInt(cols[cEp], 10))) epoch = parseInt(cols[cEp], 10);
+        else if (cTs !== -1 && /\d{1,2}:\d{2}:\d{2}/.test(cols[cTs])) {
+          const [hh, mm, ss] = cols[cTs].match(/(\d{1,2}):(\d{2}):(\d{2})/).slice(1).map(Number);
+          epoch = baseMidnight + hh * 3600 + mm * 60 + ss;
+        }
+        if (cCode !== -1 && cols[cCode]) code = cols[cCode].toUpperCase();
+        samples.push([
+          epoch, avg,
+          cMax !== -1 && !Number.isNaN(parseFloat(cols[cMax])) ? parseFloat(cols[cMax]) : avg + 1.5,
+          cLow !== -1 && !Number.isNaN(parseFloat(cols[cLow])) ? parseFloat(cols[cLow]) : avg,
+          cMid !== -1 && !Number.isNaN(parseFloat(cols[cMid])) ? parseFloat(cols[cMid]) : avg,
+          cHigh !== -1 && !Number.isNaN(parseFloat(cols[cHigh])) ? parseFloat(cols[cHigh]) : avg - 5,
+          cMk !== -1 ? (cols[cMk] || '') : ''
+        ]);
+      }
+      return samples.length ? { classCode: code, className: code, samples, visible: true } : null;
+    }
+
+    function updateParamLabels() {
+      document.getElementById('lblMidW').textContent = document.getElementById('optMidW').value + '%';
+      document.getElementById('lblThresh').textContent = '+' + Number(document.getElementById('optThresh').value).toFixed(1) + ' dB';
+    }
+
+    function toggleSessionVis(idx) {
+      if (sessions[idx]) { sessions[idx].visible = !sessions[idx].visible; recomputeAndRender(); }
+    }
+    function removeSession(idx) {
+      sessions.splice(idx, 1); recomputeAndRender();
+    }
+
+    function recomputeAndRender() {
+      // Render chips
+      const chips = document.getElementById('sessionChips');
+      if (!sessions.length) {
+        chips.innerHTML = '<span class="text-xs text-[var(--muted-foreground)]">Chưa có dữ liệu. Bấm "Tải tự động từ Sheet" hoặc "Dữ liệu mẫu (6 lớp)".</span>';
+        lastAnalysis = null;
+        ['kpiTop', 'kpiTopMeta', 'kpiLow', 'kpiLowMeta', 'kpiAvg', 'kpiAvgMeta', 'kpiWin', 'kpiWinMeta'].forEach(id => document.getElementById(id).textContent = '—');
+        document.getElementById('rankingBody').innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs text-[var(--muted-foreground)]">Chưa có dữ liệu để xếp hạng.</td></tr>`;
+        document.getElementById('segmentsGrid').innerHTML = '';
+        document.getElementById('chartLegend').innerHTML = '';
+        drawTimelineChart();
+        return;
+      }
+
+      chips.innerHTML = sessions.map((s, i) => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--content)] ${s.visible ? '' : 'opacity-45'}">
+          <button onclick="toggleSessionVis(${i})" class="inline-flex items-center gap-1.5 cursor-pointer">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${seriesColor(s.colorIdx)}"></span>
+            <span class="font-medium">${escapeHtml(s.className)}</span>
+            <span class="text-[var(--muted-foreground)] tabular-nums">(${s.samples.length}s)</span>
+          </button>
+          <button onclick="removeSession(${i})" class="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">×</button>
+        </span>
+      `).join('');
+
+      const calibrate = document.getElementById('optCalibrate').checked;
+      const spikeFilter = document.getElementById('optSpikeFilter').checked;
+      const midW = Number(document.getElementById('optMidW').value) / 100;
+      const threshold = Number(document.getElementById('optThresh').value);
+
+      // Build unified real wall-clock second axis
+      const minEpoch = Math.min(...sessions.map(s => s.samples[0][0]));
+      const maxEpoch = Math.max(...sessions.map(s => s.samples[s.samples.length - 1][0]));
+      const axisLen = Math.min(10800, maxEpoch - minEpoch + 1); // safety cap 3h
+
+      const zoneSeries = sessions.map(s => {
+        const rawVals = s.samples.map(r => r[4] * midW + r[1] * (1 - midW));
+        const baseDb = percentile(rawVals, 0.25);
+        const byEpoch = new Map();
+        s.samples.forEach((r, i) => {
+          const val = rawVals[i] - (calibrate ? baseDb : 45);
+          const spike = spikeFilter && (r[2] - r[1] > 10);
+          byEpoch.set(r[0], { val: Math.max(-5, val), spike, marker: r[6] || '' });
+        });
+        return { session: s, baseDb, byEpoch };
+      });
+
+      const allBases = zoneSeries.map(z => z.baseDb);
+      const medBase = median(allBases);
+
+      // Cross-zone median curve on aligned clock axis
+      const medCurve = new Array(axisLen).fill(0);
+      for (let i = 0; i < axisLen; i++) {
+        const ep = minEpoch + i;
+        const vals = [];
+        zoneSeries.forEach(z => {
+          const pt = z.byEpoch.get(ep);
+          if (pt) vals.push(pt.val);
+        });
+        medCurve[i] = vals.length ? median(vals) : 0;
+      }
+
+      const smoothMed = medCurve.map((_, i) => mean(medCurve.slice(Math.max(0, i - 1), Math.min(axisLen, i + 2))));
+      const windows = [];
+      let inW = false, ws = 0;
+      for (let i = 0; i < axisLen; i++) {
+        if (smoothMed[i] >= threshold && !inW) { inW = true; ws = i; }
+        else if ((smoothMed[i] < threshold || i === axisLen - 1) && inW) {
+          const we = smoothMed[i] >= threshold ? i : i - 1;
+          inW = false;
+          if (we - ws + 1 >= 4) {
+            let label = '';
+            for (const z of zoneSeries) {
+              for (let k = ws; k <= we; k++) {
+                const pt = z.byEpoch.get(minEpoch + k);
+                if (pt && pt.marker) { label = pt.marker; break; }
+              }
+              if (label) break;
+            }
+            windows.push({ startIdx: ws, endIdx: we, startEp: minEpoch + ws, endEp: minEpoch + we, label: label || `Phần ${windows.length + 1}` });
+          }
+        }
+      }
+
+      const evalEpochs = [];
+      if (windows.length) {
+        windows.forEach(w => { for (let ep = w.startEp; ep <= w.endEp; ep++) evalEpochs.push(ep); });
+      } else {
+        const p80 = percentile(smoothMed, 0.8);
+        smoothMed.forEach((v, i) => { if (v >= p80) evalEpochs.push(minEpoch + i); });
+      }
+
+      const rawStats = zoneSeries.map(z => {
+        const vals = [];
+        let spikes = 0, consistent = 0;
+        evalEpochs.forEach(ep => {
+          const pt = z.byEpoch.get(ep);
+          if (!pt) return;
+          if (pt.spike) { spikes++; if (spikeFilter) return; }
+          vals.push(pt.val);
+          if (pt.val >= threshold * 0.75) consistent++;
+        });
+        const winDeltas = windows.map(w => {
+          const wv = [];
+          for (let ep = w.startEp; ep <= w.endEp; ep++) {
+            const pt = z.byEpoch.get(ep);
+            if (pt && !(spikeFilter && pt.spike)) wv.push(pt.val);
+          }
+          return mean(wv);
+        });
+        const notes = [];
+        if (z.baseDb > medBase + 6) notes.push('Gần loa (đã tự bù)');
+        if (spikes > 0) notes.push(`Lọc ${spikes}s gai ồn`);
+        if (winDeltas.length >= 3) {
+          if (winDeltas[0] - winDeltas[winDeltas.length - 1] >= 3) notes.push('Yếu dần cuối lễ');
+          else if (winDeltas[winDeltas.length - 1] - winDeltas[0] >= 3) notes.push('Tốt dần cuối lễ');
+        }
+        if (!notes.length) notes.push('Ổn định');
+        return {
+          code: z.session.classCode,
+          name: z.session.className,
+          colorIdx: z.session.colorIdx,
+          baseDb: z.baseDb,
+          avgDelta: mean(vals),
+          consistency: vals.length ? (consistent / vals.length) * 100 : 0,
+          winDeltas,
+          notes
+        };
+      });
+
+      const maxObs = Math.max(12, ...rawStats.map(s => s.avgDelta));
+      const ranked = rawStats.map(s => {
+        const dScore = clamp((s.avgDelta / maxObs) * 100, 0, 100);
+        const score = clamp(Math.round(dScore * 0.72 + s.consistency * 0.28), 0, 100);
+        const tone = score < 48 ? 'error' : (score < 72 ? 'warning' : 'success');
+        const status = score < 48 ? 'Cần nhắc nhở' : (score < 72 ? 'Khá' : 'Rất tốt');
+        return { ...s, score, tone, status };
+      }).sort((a, b) => b.score - a.score);
+
+      lastAnalysis = { minEpoch, maxEpoch, axisLen, zoneSeries, windows, ranked, threshold };
+
+      const top = ranked[0], low = ranked[ranked.length - 1];
+      document.getElementById('kpiTop').textContent = top.name;
+      document.getElementById('kpiTopMeta').textContent = `${top.score}/100 · +${top.avgDelta.toFixed(1)} dB`;
+      document.getElementById('kpiLow').textContent = low.name;
+      document.getElementById('kpiLowMeta').textContent = `${low.score}/100 · +${low.avgDelta.toFixed(1)} dB`;
+      document.getElementById('kpiAvg').textContent = `${Math.round(mean(ranked.map(r => r.score)))}/100`;
+      document.getElementById('kpiAvgMeta').textContent = `+${mean(ranked.map(r => r.avgDelta)).toFixed(1)} dB vượt nền`;
+      document.getElementById('kpiWin').textContent = windows.length ? `${windows.length} phần` : 'Top 20%';
+      document.getElementById('kpiWinMeta').textContent = `${evalEpochs.length} giây phân tích`;
+
+      document.getElementById('rankingBody').innerHTML = ranked.map((r, i) => {
+        const medal = i === 0 ? '🥇 #1' : i === 1 ? '🥈 #2' : i === 2 ? '🥉 #3' : `#${i + 1}`;
+        const c = r.tone === 'success' ? 'var(--success)' : (r.tone === 'warning' ? 'var(--warning)' : 'var(--error)');
+        return `
+          <tr class="hover:bg-[var(--content)] transition">
+            <td class="py-2.5 pr-3 font-bold tabular-nums whitespace-nowrap">${medal}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <div class="inline-flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${seriesColor(r.colorIdx)}"></span>
+                <span class="font-medium">${escapeHtml(r.name)}</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-3">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 rounded-full bg-[var(--content)] border border-[var(--border)] overflow-hidden min-w-[55px]">
+                  <div class="h-full rounded-full" style="width:${r.score}%; background:${c}"></div>
+                </div>
+                <span class="font-bold tabular-nums w-7 text-right">${r.score}</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-3 text-right font-mono tabular-nums">+${r.avgDelta.toFixed(1)}</td>
+            <td class="py-2.5 px-3 text-right font-mono tabular-nums text-[var(--muted-foreground)]">${r.baseDb.toFixed(1)}</td>
+            <td class="py-2.5 px-3 text-right font-mono tabular-nums">${Math.round(r.consistency)}%</td>
+            <td class="py-2.5 px-3 whitespace-nowrap"><span class="text-xs px-2 py-0.5 rounded-full border font-medium" style="color:${c}; border-color:${c}">${r.status}</span></td>
+            <td class="py-2.5 pl-3 text-xs text-[var(--muted-foreground)]">${escapeHtml(r.notes.join(' · '))}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('segmentsGrid').innerHTML = windows.map((w, wi) => {
+        const sorted = rawStats.map(s => ({ name: s.name, val: s.winDeltas[wi] || 0 })).sort((a, b) => b.val - a.val);
+        const best = sorted[0], worst = sorted[sorted.length - 1];
+        return `
+          <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3 space-y-1.5 text-xs">
+            <div class="flex justify-between gap-2">
+              <strong class="truncate">${escapeHtml(w.label)}</strong>
+              <span class="font-mono tabular-nums text-[var(--muted-foreground)] shrink-0">${formatClock(w.startEp).slice(0, 5)}</span>
+            </div>
+            <div class="flex justify-between gap-2"><span class="truncate text-[var(--muted-foreground)]">Cao: <strong class="text-[var(--foreground)]">${escapeHtml(best.name)}</strong></span><span class="font-mono text-[var(--success)]">+${best.val.toFixed(1)} dB</span></div>
+            <div class="flex justify-between gap-2"><span class="truncate text-[var(--muted-foreground)]">Thấp: <strong class="text-[var(--foreground)]">${escapeHtml(worst.name)}</strong></span><span class="font-mono text-[var(--error)]">+${worst.val.toFixed(1)} dB</span></div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('chartLegend').innerHTML = zoneSeries.filter(z => z.session.visible).map(z =>
+        `<span class="inline-flex items-center gap-1 text-[var(--muted-foreground)]"><span class="w-2.5 h-0.5 rounded-full" style="background:${seriesColor(z.session.colorIdx)}"></span>${escapeHtml(z.session.classCode)}</span>`
+      ).join('');
+
+      drawTimelineChart();
+    }
+
+    let chartGeo = null;
+    function drawTimelineChart(hoverEpoch = null) {
+      const canvas = document.getElementById('timelineCanvas');
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(300, canvas.parentElement.clientWidth);
+      const h = 240;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const fg = cssVar('--foreground', '#f1f5f9');
+      const muted = cssVar('--muted-foreground', '#94a3b8');
+      const border = cssVar('--border', '#334155');
+      const primary = cssVar('--primary', '#3b82f6');
+      if (!lastAnalysis) {
+        ctx.fillStyle = muted; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Chưa có dữ liệu', w / 2, h / 2);
+        chartGeo = null;
+        return;
+      }
+      const { minEpoch, axisLen, zoneSeries, windows, threshold } = lastAnalysis;
+      const pad = { l: 42, r: 14, t: 16, b: 26 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const yMin = -2, yMax = Math.max(18, threshold + 8);
+      const xAt = ep => pad.l + ((ep - minEpoch) / Math.max(1, axisLen - 1)) * pw;
+      const yAt = v => pad.t + ph - ((clamp(v, yMin, yMax) - yMin) / (yMax - yMin)) * ph;
+      chartGeo = { pad, pw, minEpoch, axisLen };
+
+      ctx.fillStyle = primary;
+      windows.forEach(win => {
+        ctx.globalAlpha = 0.12;
+        ctx.fillRect(xAt(win.startEp), pad.t, Math.max(3, xAt(win.endEp) - xAt(win.startEp)), ph);
+      });
+      ctx.globalAlpha = 1;
+
+      ctx.strokeStyle = border; ctx.fillStyle = muted; ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
+      for (let i = 0; i <= 4; i++) {
+        const v = yMin + (i / 4) * (yMax - yMin);
+        const y = yAt(v);
+        ctx.globalAlpha = 0.4; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.globalAlpha = 1; ctx.fillText(`${v >= 0 ? '+' : ''}${Math.round(v)}`, pad.l - 5, y + 4);
+      }
+
+      ctx.save();
+      ctx.strokeStyle = primary; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(pad.l, yAt(threshold)); ctx.lineTo(w - pad.r, yAt(threshold)); ctx.stroke();
+      ctx.restore();
+
+      ctx.textAlign = 'center'; ctx.fillStyle = muted;
+      const ticks = w < 460 ? 3 : 5;
+      for (let i = 0; i <= ticks; i++) {
+        const ep = Math.round(minEpoch + (i / ticks) * (axisLen - 1));
+        ctx.fillText(formatClock(ep).slice(0, 5), xAt(ep), h - 8);
+      }
+
+      zoneSeries.forEach(z => {
+        if (!z.session.visible) return;
+        ctx.strokeStyle = seriesColor(z.session.colorIdx);
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        let started = false;
+        z.session.samples.forEach(r => {
+          const pt = z.byEpoch.get(r[0]);
+          if (!pt) return;
+          const x = xAt(r[0]), y = yAt(pt.val);
+          if (!started) { ctx.moveTo(x, y); started = true; }
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      });
+
+      if (hoverEpoch !== null) {
+        ctx.strokeStyle = fg; ctx.globalAlpha = 0.4; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(xAt(hoverEpoch), pad.t); ctx.lineTo(xAt(hoverEpoch), pad.t + ph); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    const tc = document.getElementById('timelineCanvas');
+    const tt = document.getElementById('chartTooltip');
+    tc.addEventListener('mousemove', e => {
+      if (!chartGeo || !lastAnalysis) return;
+      const rect = tc.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const ep = Math.round(chartGeo.minEpoch + clamp((x - chartGeo.pad.l) / chartGeo.pw, 0, 1) * (chartGeo.axisLen - 1));
+      drawTimelineChart(ep);
+      const rows = [`<div class="font-bold font-mono">${formatClock(ep)}</div>`];
+      lastAnalysis.zoneSeries.filter(z => z.session.visible).forEach(z => {
+        const pt = z.byEpoch.get(ep);
+        if (pt) rows.push(`<div class="flex justify-between gap-3"><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:${seriesColor(z.session.colorIdx)}"></span>${escapeHtml(z.session.classCode)}</span><span class="font-mono">+${pt.val.toFixed(1)} dB</span></div>`);
+      });
+      tt.innerHTML = rows.join('');
+      tt.classList.remove('hidden');
+      tt.style.left = Math.max(8, x + 215 > rect.width ? x - 220 : x + 12) + 'px';
+      tt.style.top = '8px';
+    });
+    tc.addEventListener('mouseleave', () => { tt.classList.add('hidden'); drawTimelineChart(null); });
+
+    function exportRankingCSV() {
+      if (!lastAnalysis) return;
+      const h = 'Hạng,Mã lớp,Tên lớp,Điểm (/100),Vượt nền (+dB),Nền loa (dB),Độ đều (%),Mức độ,Ghi chú\n';
+      const b = lastAnalysis.ranked.map((r, i) =>
+        `${i + 1},"${r.code}","${r.name.replace(/"/g, '""')}",${r.score},${r.avgDelta.toFixed(1)},${r.baseDb.toFixed(1)},${Math.round(r.consistency)},"${r.status}","${r.notes.join('; ')}"`
+      ).join('\n');
+      triggerDownload('\uFEFF' + h + b, `xep_hang_thua_dap_${todayStr()}.csv`);
+    }
+
+    function copySummaryForAI() {
+      if (!lastAnalysis) return;
+      const lines = [
+        `Báo cáo thưa đáp Thánh lễ ngày ${document.getElementById('rankDateInput').value || todayStr()}:`,
+        `- Tổng số lớp: ${lastAnalysis.ranked.length}`,
+        `- Số phần thưa đáp phát hiện: ${lastAnalysis.windows.length}`,
+        '',
+        'Bảng xếp hạng:'
+      ];
+      lastAnalysis.ranked.forEach((r, i) => {
+        lines.push(`${i + 1}. ${r.name} (${r.code}): ${r.score}/100 điểm | +${r.avgDelta.toFixed(1)} dB vượt nền | Đều ${Math.round(r.consistency)}% | ${r.status} (${r.notes.join(', ')})`);
+      });
+      lines.push('', 'Nhờ AI nhận xét ngắn gọn điểm mạnh và gợi ý nhắc nhở nhẹ nhàng cho các lớp điểm thấp.');
+      copyText(lines.join('\n'));
+      showRankStatus('Đã sao chép bản tóm tắt — bạn chỉ cần dán vào khung chat để AI phân tích & viết nhận xét gửi giáo lý viên!');
+    }
+
+    // ---------- Theme & Resize ----------
+    window.addEventListener('themechange', () => { drawTimelineChart(); drawLiveChart(); });
+    window.addEventListener('resize', () => { drawTimelineChart(); drawLiveChart(); });
+
+    // ---------- Init from URL Params & LocalStorage ----------
+    (function init() {
+      document.getElementById('rankDateInput').value = todayStr();
+      const params = new URLSearchParams(location.search);
+      if (params.get('api')) {
+        apiUrl = params.get('api').trim();
+        localStorage.setItem(LS_API, apiUrl);
+      }
+      document.getElementById('setupApiUrl').value = apiUrl;
+
+      const savedList = localStorage.getItem(LS_CLASSES_TEXT);
+      if (savedList) document.getElementById('setupClassesText').value = savedList;
+
+      const lop = params.get('lop') || localStorage.getItem(LS_CLASS) || 'AU-1A';
+      const ten = params.get('ten') || localStorage.getItem(LS_CLASS_NAME) || '';
+      document.getElementById('recClassCode').value = lop.toUpperCase();
+      document.getElementById('recClassName').value = ten;
+
+      updateConnBadge();
+      updateParamLabels();
+      updatePendingBanner();
+      checkDraftRecovery();
+      renderClassLinks();
+      loadSampleSessions();
+      setRecUi(false);
+
+      const mode = params.get('mode');
+      if (mode === 'rank') {
+        switchTab('rank');
+        if (apiUrl) fetchSessionsFromApi();
+      } else if (params.get('lop')) {
+        switchTab('record');
+      } else {
+        switchTab('rank');
+      }
+    })();
+  </script>
+</body>
+</html>
